@@ -1,0 +1,117 @@
+class Product:
+    def __init__(self, name, price, quantity=0):
+        if name == "":
+            raise ValueError("Nazwa nie może być pusta")
+        if price < 0:
+            raise ValueError("Cena nie może być ujemna")
+        if quantity < 0:
+            raise ValueError("Ilość nie może być ujemna")
+        
+        self.name = name
+        self.price = price
+        self.quantity = quantity
+
+    def is_available(self):
+        return self.quantity > 0
+
+    def sell(self, amount=1):
+        if amount <= 0:
+            return "Błędna ilość"
+        if amount > self.quantity:
+            return "Brak w magazynie"
+        
+        self.quantity -= amount
+        return "Sprzedano"
+
+    def restock(self, amount):
+        if amount <= 0:
+            return "Błędna ilość"
+        self.quantity += amount
+        return "Uzupełniono"
+
+    def __str__(self):
+        if self.quantity == 0:
+            return f"{self.name} - {self.price:.2f} zł [BRAK]"
+        return f"{self.name} - {self.price:.2f} zł [{self.quantity} szt.]"
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+
+    def add(self, product, quantity=1):
+        for item in self.items:
+            if item["product"] == product:
+                if item["quantity"] + quantity > product.quantity:
+                    return "Brak w magazynie"
+                item["quantity"] += quantity
+                return "Zwiększono ilość"
+        
+        if quantity > product.quantity:
+            return "Brak w magazynie"
+        self.items.append({"product": product, "quantity": quantity})
+        return "Dodano do koszyka"
+
+    def remove(self, product_name):
+        for item in self.items:
+            if item["product"].name.lower() == product_name.lower():
+                self.items.remove(item)
+                break
+
+    def total(self):
+        suma = 0.0
+        for item in self.items:
+            suma += item["product"].price * item["quantity"]
+        return suma
+
+    def checkout(self):
+        if len(self.items) == 0:
+            return "Koszyk jest pusty"
+        
+        for item in self.items:
+            item["product"].sell(item["quantity"])
+            
+        print(self)
+        self.items = []
+
+    def __str__(self):
+        tekst = "🛒 Twój koszyk:\n"
+        for item in self.items:
+            p = item["product"]
+            q = item["quantity"]
+            tekst += f"  - {p.name} x{q} = {p.price * q:.2f} zł\n"
+        tekst += f"  SUMA: {self.total():.2f} zł"
+        return tekst
+
+
+p1 = Product("Laptop", 3499.99, 5)
+p2 = Product("Mysz", 129.90, 10)
+p3 = Product("Podkładka", 50.00, 2)
+p4 = Product("Słuchawki", 199.99, 0)
+
+print(p1)
+print(p2)
+print(p3)
+print(p4)
+
+print("\nDostępność słuchawek:", p4.is_available())
+p4.restock(5)
+print("Po dostawie:", p4)
+
+koszyk = Cart()
+koszyk.add(p1, 2)
+koszyk.add(p2, 1)
+koszyk.add(p3, 1)
+
+print("\n", koszyk, sep="")
+
+koszyk.remove("podkładka")
+print("\nPo usunięciu:\n", koszyk, sep="")
+
+print("\nFinalizacja:")
+koszyk.checkout()
+
+print("\nStan magazynu laptopów po zakupie:")
+print(p1)
+
+print("\nIlość rzeczy w koszyku po finalizacji:", len(koszyk.items))
